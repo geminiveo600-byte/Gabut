@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOKEN FILE ENCRYPTOR</title>
+<style>
+:root{
+  --bg:#070b14;--surf:#0e1525;--elev:#141e33;--in:#090e1a;--aud:rgba(7,11,20,.65);
+  --bdr:#1e293b;--dash:#2a3952;--txt:#f1f5f9;--sub:#94a3b8;--mut:#64748b;
+  --em:#10b981;--em-s:rgba(16,185,129,.14);--em-t:#6ee7b7;
+  --cy:#06b6d4;--cy-s:rgba(6,182,212,.14);--cy-t:#67e8f9;
+  --am:#f59e0b;--rs:#f43f5e;--rs-s:rgba(244,63,94,.14);--rs-t:#fda4af;
+  --shd:0 16px 36px -12px rgba(0,0,0,.6);
+  --sans:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+[data-theme="light"]{
+  --bg:#f1f5f9;--surf:#fff;--elev:#f8fafc;--in:#f8fafc;--aud:#f1f5f9;
+  --bdr:#cbd5e1;--dash:#94a3b8;--txt:#0f172a;--sub:#475569;--mut:#64748b;
+  --em:#059669;--em-t:#047857;--cy:#0284c7;--cy-t:#0369a1;
+  --am:#d97706;--rs:#e11d48;--rs-t:#be123c;
+  --shd:0 10px 28px -10px rgba(15,23,42,.1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--sans);background:var(--bg);color:var(--txt);line-height:1.5;
+  min-height:100vh;padding:16px;transition:background .2s,color .2s;
+  background-image:radial-gradient(circle at 15% 10%,rgba(16,185,129,.08),transparent 38%),
+                   radial-gradient(circle at 85% 15%,rgba(6,182,212,.08),transparent 40%);
+}
+@media(min-width:640px){body{padding:26px 20px 44px}}
+.app{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.card,.bar,.tabs,.info{background:var(--surf);border:1px solid var(--bdr);border-radius:18px;box-shadow:var(--shd)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{
+  width:42px;height:42px;border-radius:12px;background:var(--em-s);border:1px solid rgba(16,185,129,.35);
+  display:grid;place-items:center;color:var(--em);flex-shrink:0
+}
+.title{font-size:1.1rem;font-weight:800;letter-spacing:.03em}
+.sub{font-size:.78rem;color:var(--sub)}
+.pills{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pill,.tbtn{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;
+  font-size:.75rem;font-weight:700;border:1px solid var(--bdr);background:var(--elev);color:var(--sub)
+}
+.pill.ok{border-color:rgba(16,185,129,.35);background:var(--em-s);color:var(--em-t)}
+.pill.off{border-color:rgba(6,182,212,.35);background:var(--cy-s);color:var(--cy-t)}
+.tbtn{color:var(--txt);cursor:pointer;min-height:34px;font-family:inherit}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--em);box-shadow:0 0 8px var(--em)}
+.banner{
+  display:none;gap:12px;padding:14px 18px;border-radius:14px;
+  background:var(--rs-s);border:1px solid rgba(244,63,94,.45);color:var(--rs-t);font-size:.83rem
+}
+.banner.show{display:flex}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:7px}
+.tab{
+  border:1px solid transparent;background:0 0;color:var(--sub);font:700 .9rem var(--sans);
+  padding:12px;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px
+}
+.tab.active[data-tab="encrypt"]{background:var(--em-s);border-color:rgba(16,185,129,.45);color:var(--em-t)}
+.tab.active[data-tab="decrypt"]{background:var(--cy-s);border-color:rgba(6,182,212,.45);color:var(--cy-t)}
+.panel{display:none;animation:fade .2s ease}
+.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.card{padding:20px;display:flex;flex-direction:column;gap:20px}
+@media(min-width:640px){.card{padding:26px;gap:22px}}
+.grp{display:flex;flex-direction:column;gap:8px}
+.row-sb{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.stitle{font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.badge{
+  width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;
+  font-size:.78rem;font-weight:800;background:var(--elev);border:1px solid var(--bdr);color:var(--em)
+}
+[data-panel="decrypt"] .badge{color:var(--cy)}
+.drop{
+  position:relative;border:2px dashed var(--dash);border-radius:16px;background:var(--in);
+  padding:24px 16px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;transition:.2s
+}
+.drop:hover,.drop.over{border-color:var(--em);background:rgba(16,185,129,.05)}
+[data-panel="decrypt"] .drop:hover,[data-panel="decrypt"] .drop.over{border-color:var(--cy);background:rgba(6,182,212,.05)}
+.finput{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dicon{
+  width:46px;height:46px;border-radius:12px;background:var(--elev);border:1px solid var(--bdr);
+  display:grid;place-items:center;color:var(--em);pointer-events:none
+}
+[data-panel="decrypt"] .dicon{color:var(--cy)}
+.dtitle{font-size:.94rem;font-weight:700;pointer-events:none}
+.ddesc,.hint{font-size:.78rem;color:var(--sub);pointer-events:none}
+.fbox{
+  display:none;background:var(--elev);border:1px solid var(--bdr);border-radius:12px;
+  padding:12px 14px;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap
+}
+.fbox.show{display:flex}
+.fmeta{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.fbadge{
+  width:38px;height:38px;border-radius:10px;background:var(--em-s);color:var(--em);
+  display:grid;place-items:center;flex-shrink:0
+}
+[data-panel="decrypt"] .fbadge{background:var(--cy-s);color:var(--cy)}
+.fname{font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsub{font-size:.75rem;color:var(--sub);font-family:var(--mono);display:flex;flex-wrap:wrap;gap:8px}
+.iwrap{
+  display:flex;align-items:center;background:var(--in);border:1px solid var(--bdr);border-radius:12px
+}
+.iwrap:focus-within{border-color:var(--em);box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+[data-panel="decrypt"] .iwrap:focus-within{border-color:var(--cy);box-shadow:0 0 0 3px rgba(6,182,212,.15)}
+.tin{
+  width:100%;background:0 0;border:0;outline:0;color:var(--txt);font:400 .9rem var(--mono);padding:12px 14px;min-height:46px
+}
+.tin::placeholder{font-family:var(--sans);color:var(--mut);font-size:.84rem}
+.iacts{display:flex;gap:2px;padding-right:6px}
+.ibtn{
+  border:0;background:0 0;color:var(--sub);width:36px;height:36px;border-radius:8px;
+  display:grid;place-items:center;cursor:pointer
+}
+.ibtn:hover{background:var(--elev);color:var(--txt)}
+.meter{display:flex;align-items:center;gap:8px;flex:1;min-width:180px}
+.bars{display:flex;gap:4px;flex:1;max-width:120px}
+.bar-s{height:5px;flex:1;border-radius:99px;background:var(--elev);border:1px solid var(--bdr);transition:.2s}
+.slabel{font-size:.76rem;font-weight:700;color:var(--mut)}
+.btn{
+  border:1px solid transparent;border-radius:12px;font:700 .88rem var(--sans);padding:12px 18px;
+  min-height:46px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none
+}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-sm{padding:6px 12px;min-height:36px;font-size:.78rem;border-radius:9px}
+.btn-sec{background:var(--elev);border-color:var(--bdr);color:var(--txt)}
+.btn-em{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+.btn-cy{background:linear-gradient(135deg,#06b6d4,#0284c7);color:#fff}
+.btn-del{background:0 0;border-color:rgba(244,63,94,.35);color:var(--rs-t)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts .grow{flex:1;min-width:210px}
+.pbox,.rbox{
+  display:none;border-radius:14px;padding:16px;flex-direction:column;gap:10px;border:1px solid var(--bdr);background:var(--in)
+}
+.pbox.show,.rbox.show{display:flex}
+.rbox{border-color:rgba(16,185,129,.4);background:linear-gradient(135deg,rgba(16,185,129,.1),var(--surf))}
+[data-panel="decrypt"] .rbox{border-color:rgba(6,182,212,.4);background:linear-gradient(135deg,rgba(6,182,212,.1),var(--surf))}
+.track{height:8px;border-radius:99px;background:var(--elev);overflow:hidden}
+.fill{height:100%;width:0;background:var(--em);transition:width .12s}
+[data-panel="decrypt"] .fill{background:var(--cy)}
+.pmeta{display:flex;justify-content:space-between;align-items:center;font:400 .74rem var(--mono);color:var(--mut)}
+.rhead{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.94rem;color:var(--em-t)}
+[data-panel="decrypt"] .rhead{color:var(--cy-t)}
+.audit{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;
+  background:var(--aud);border:1px solid var(--bdr);border-radius:10px;padding:10px
+}
+.albl{font-size:.68rem;text-transform:uppercase;color:var(--mut)}
+.aval{font:400 .76rem var(--mono);word-break:break-all}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:740px){.grid2{grid-template-columns:1fr 1fr}}
+.info{padding:18px 20px;display:flex;flex-direction:column;gap:10px;font-size:.82rem;color:var(--sub)}
+.info h3{font-size:.92rem;color:var(--txt);display:flex;align-items:center;gap:8px}
+.info ul{list-style:none;display:flex;flex-direction:column;gap:7px}
+.info li{display:flex;gap:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font:400 .72rem var(--mono);padding:3px 9px;border-radius:99px;background:var(--elev);border:1px solid var(--bdr)}
+.toasts{position:fixed;bottom:16px;right:16px;left:16px;max-width:400px;margin-left:auto;z-index:99;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{
+  pointer-events:auto;background:var(--elev);border:1px solid var(--bdr);border-left:4px solid var(--em);
+  border-radius:12px;padding:12px 14px;box-shadow:var(--shd);display:flex;justify-content:space-between;gap:10px;animation:fade .2s
+}
+.toast.error{border-left-color:var(--rs)}.toast.warning{border-left-color:var(--am)}.toast.info{border-left-color:var(--cy)}
+.foot{text-align:center;font-size:.75rem;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 1 1 4 0v2"/></svg>
+      </div>
+      <div>
+        <h1 class="title">TOKEN FILE ENCRYPTOR</h1>
+        <p class="sub">Enkripsi &amp; Dekripsi File Offline AES-256-GCM</p>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill ok" id="cPill"><span class="dot" id="cDot"></span><span id="cTxt">Web Crypto Aktif</span></span>
+      <span class="pill off">100% Offline</span>
+      <button type="button" class="tbtn" id="themeBtn">Mode Terang</button>
+    </div>
+  </header>
+
+  <div class="banner" id="ctxBanner" role="alert">
+    <div><strong>Non-Secure Context:</strong> Browser memblokir <code>crypto.subtle</code>. Buka langsung via <code>file://</code>, <code>localhost</code>, atau <code>HTTPS</code>.</div>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="encrypt" role="tab" aria-selected="true">ENCRYPT FILE</button>
+    <button type="button" class="tab" data-tab="decrypt" role="tab" aria-selected="false">DECRYPT FILE</button>
+  </nav>
+
+  <main>
+    <!-- PANEL ENCRYPT -->
+    <section class="panel active" data-panel="encrypt">
+      <div class="card">
+        <div class="grp">
+          <div class="row-sb">
+            <h2 class="stitle"><span class="badge">1</span>Pilih File untuk Dienkripsi</h2>
+            <span class="hint">Semua format file didukung</span>
+          </div>
+          <div class="drop" id="eDrop">
+            <input type="file" id="eFile" class="finput" aria-label="Pilih file">
+            <div class="dicon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+            <div class="dtitle">Seret &amp; Lepas File, atau Ketuk untuk Memilih</div>
+            <div class="ddesc">Diproses secara bertahap (4 MB/blok) di memori lokal tanpa internet.</div>
+          </div>
+          <div class="fbox" id="eInfo">
+            <div class="fmeta">
+              <div class="fbadge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+              <div style="min-width:0;flex:1">
+                <div class="fname" id="eName">-</div>
+                <div class="fsub"><span id="eSize">0 B</span><span id="eType">-</span><span id="eChunks">1 bagian</span></div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-sec" id="eChange">Ganti File</button>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="row-sb">
+            <h2 class="stitle"><span class="badge">2</span>Token Rahasia</h2>
+            <button type="button" class="btn btn-sm btn-sec" id="genTok">Buat Token Otomatis</button>
+          </div>
+          <div class="iwrap">
+            <input type="password" id="eTok" class="tin" placeholder="Masukkan token rahasia atau klik Buat Token Otomatis..." autocomplete="new-password" spellcheck="false">
+            <div class="iacts">
+              <button type="button" class="ibtn" id="eVis" title="Tampilkan/Sembunyikan">&#128065;</button>
+              <button type="button" class="ibtn" id="eCopy" title="Salin Token">&#128203;</button>
+            </div>
+          </div>
+          <div class="row-sb">
+            <div class="meter">
+              <div class="bars"><div class="bar-s" id="sb1"></div><div class="bar-s" id="sb2"></div><div class="bar-s" id="sb3"></div><div class="bar-s" id="sb4"></div></div>
+              <span class="slabel" id="sLbl">Belum ada token</span>
+            </div>
+            <span class="hint" style="color:var(--am)">Simpan token! Tanpa token, file tidak bisa dipulihkan.</span>
+          </div>
+          <div class="row-sb" style="margin-top:4px">
+            <label class="hint" for="eTok2">Konfirmasi Token Rahasia</label>
+            <span class="hint" id="mInd" style="font-weight:700"></span>
+          </div>
+          <div class="iwrap">
+            <input type="password" id="eTok2" class="tin" placeholder="Ketik ulang atau tempel token rahasia..." autocomplete="new-password" spellcheck="false">
+            <div class="iacts"><button type="button" class="ibtn" id="eVis2" title="Tampilkan/Sembunyikan">&#128065;</button></div>
+          </div>
+        </div>
+
+        <div class="acts">
+          <button type="button" class="btn btn-em grow" id="eStart">ENKRIPSI FILE (.ENC)</button>
+          <button type="button" class="btn btn-del" id="eReset">Bersihkan</button>
+        </div>
+
+        <div class="pbox" id="eProg" aria-live="polite">
+          <div class="row-sb"><strong id="ePStat" style="font-size:.84rem">Memproses...</strong><span id="ePPct" style="font:700 .84rem var(--mono);color:var(--em)">0%</span></div>
+          <div class="track"><div class="fill" id="ePFill"></div></div>
+          <div class="pmeta"><span id="ePByt">0 B / 0 B</span><span id="ePSpd">-</span><button type="button" class="btn btn-sm btn-del" id="eCanc" style="min-height:26px;padding:2px 8px">Batal</button></div>
+        </div>
+
+        <div class="rbox" id="eRes">
+          <div class="rhead">&#10003; Enkripsi Berhasil! File .ENC Siap Diunduh</div>
+          <div class="audit">
+            <div><div class="albl">Nama File</div><div class="aval" id="eOName">-</div></div>
+            <div><div class="albl">Ukuran</div><div class="aval" id="eOSize">-</div></div>
+            <div><div class="albl">Kriptografi</div><div class="aval">AES-256-GCM / PBKDF2 600k</div></div>
+            <div><div class="albl">Salt &amp; Base IV</div><div class="aval" id="eOHex">-</div></div>
+          </div>
+          <div class="acts"><a class="btn btn-em grow" id="eDl" download="encrypted.enc">UNDUH FILE TERENKRIPSI (.ENC)</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL DECRYPT -->
+    <section class="panel" data-panel="decrypt">
+      <div class="card">
+        <div class="grp">
+          <div class="row-sb">
+            <h2 class="stitle"><span class="badge">1</span>Pilih File Terenkripsi (.enc)</h2>
+            <span class="hint">Kontainer terautentikasi TFE1</span>
+          </div>
+          <div class="drop" id="dDrop">
+            <input type="file" id="dFile" class="finput" aria-label="Pilih file enc">
+            <div class="dicon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/></svg></div>
+            <div class="dtitle">Seret &amp; Lepas File .ENC, atau Ketuk untuk Memilih</div>
+            <div class="ddesc">Integritas setiap blok diverifikasi secara kriptografis sebelum file dipulihkan.</div>
+          </div>
+          <div class="fbox" id="dInfo">
+            <div class="fmeta">
+              <div class="fbadge"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+              <div style="min-width:0;flex:1">
+                <div class="fname" id="dName">-</div>
+                <div class="fsub"><span id="dSize">0 B</span><span id="dStat">Memeriksa...</span></div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-sec" id="dChange">Ganti File</button>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="row-sb">
+            <h2 class="stitle"><span class="badge">2</span>Masukkan Token Rahasia</h2>
+            <span class="hint">Harus identik dengan token enkripsi</span>
+          </div>
+          <div class="iwrap">
+            <input type="password" id="dTok" class="tin" placeholder="Masukkan atau tempel token rahasia..." autocomplete="off" spellcheck="false">
+            <div class="iacts"><button type="button" class="ibtn" id="dVis" title="Tampilkan/Sembunyikan">&#128065;</button></div>
+          </div>
+        </div>
+
+        <div class="acts">
+          <button type="button" class="btn btn-cy grow" id="dStart">DEKRIPSI &amp; PULIHKAN FILE ASLI</button>
+          <button type="button" class="btn btn-del" id="dReset">Bersihkan</button>
+        </div>
+
+        <div class="pbox" id="dProg" aria-live="polite">
+          <div class="row-sb"><strong id="dPStat" style="font-size:.84rem">Memverifikasi...</strong><span id="dPPct" style="font:700 .84rem var(--mono);color:var(--cy)">0%</span></div>
+          <div class="track"><div class="fill" id="dPFill"></div></div>
+          <div class="pmeta"><span id="dPByt">0 B / 0 B</span><span id="dPSpd">-</span><button type="button" class="btn btn-sm btn-del" id="dCanc" style="min-height:26px;padding:2px 8px">Batal</button></div>
+        </div>
+
+        <div class="rbox" id="dRes">
+          <div class="rhead">&#10003; Autentikasi Berhasil! File Asli Terverifikasi Utuh</div>
+          <div class="audit">
+            <div><div class="albl">Nama Asli</div><div class="aval" id="dOName">-</div></div>
+            <div><div class="albl">Ukuran</div><div class="aval" id="dOSize">-</div></div>
+            <div><div class="albl">Tipe MIME</div><div class="aval" id="dOMime">-</div></div>
+            <div><div class="albl">Integritas GCM</div><div class="aval" style="color:var(--em-t)">VALID</div></div>
+          </div>
+          <div class="acts"><a class="btn btn-cy grow" id="dDl" download="restored">UNDUH FILE ASLI</a></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="grid2">
+    <article class="info">
+      <h3>Arsitektur Keamanan</h3>
+      <ul>
+        <li><strong style="color:var(--em)">&bull;</strong><span><strong>AES-256-GCM:</strong> Kerahasiaan dan autentikasi penuh; modifikasi 1 bit atau token salah langsung ditolak.</span></li>
+        <li><strong style="color:var(--em)">&bull;</strong><span><strong>PBKDF2-SHA256 (600.000 Iterasi):</strong> Derivasi kunci 256-bit dengan 16B Salt &amp; 12B Base IV acak CSPRNG.</span></li>
+        <li><strong style="color:var(--em)">&bull;</strong><span><strong>Zero-Storage:</strong> Token hanya berada di RAM sementara dan tidak pernah disimpan di file maupun browser.</span></li>
+      </ul>
+      <div class="tags"><span class="tag">AES-256-GCM</span><span class="tag">PBKDF2-600K</span><span class="tag">16B Salt</span><span class="tag">12B IV</span><span class="tag">Chunked AAD</span></div>
+    </article>
+    <article class="info">
+      <h3>Petunjuk Penggunaan</h3>
+      <ul>
+        <li><strong style="color:var(--cy)">1.</strong><span>Pilih file pada tab <em>ENCRYPT FILE</em>, buat/ketik token rahasia, salin dan simpan token di tempat aman, lalu klik <em>Enkripsi File</em>.</span></li>
+        <li><strong style="color:var(--cy)">2.</strong><span>Unduh file hasil <code>.enc</code>. Nama dan tipe file asli tersimpan terenkripsi di dalam kontainer.</span></li>
+        <li><strong style="color:var(--cy)">3.</strong><span>Pada tab <em>DECRYPT FILE</em>, pilih file <code>.enc</code> dan masukkan token yang sama untuk memulihkan file asli.</span></li>
+      </ul>
+    </article>
+  </section>
+
+  <footer class="foot">TOKEN FILE ENCRYPTOR &bull; Web Crypto API Lokal &bull; Tanpa Server</footer>
+</div>
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+
+<script>
+(() => {
+  'use strict';
+  const MAGIC = new Uint8Array([84,70,69,95,69,78,67,49]); // "TFE_ENC1"
+  const VER = 1, HDR = 46, MIN_IT = 6e5, DEF_IT = 6e5, MAX_IT = 1e7, CHUNK = 4194304, TAG = 16;
+  const $ = id => document.getElementById(id);
+  const enc = new TextEncoder(), dec = new TextDecoder();
+
+  const S = { theme: 'dark', ok: false, busy: false, stop: false, ef: null, eUrl: null, df: null, dUrl: null };
+  const D = {
+    theme: $('themeBtn'), cPill: $('cPill'), cDot: $('cDot'), cTxt: $('cTxt'), banner: $('ctxBanner'),
+    eDrop: $('eDrop'), eFile: $('eFile'), eInfo: $('eInfo'), eName: $('eName'), eSize: $('eSize'), eType: $('eType'), eChunks: $('eChunks'), eChange: $('eChange'),
+    genTok: $('genTok'), eTok: $('eTok'), eTok2: $('eTok2'), eVis: $('eVis'), eVis2: $('eVis2'), eCopy: $('eCopy'),
+    sBars: [$('sb1'), $('sb2'), $('sb3'), $('sb4')], sLbl: $('sLbl'), mInd: $('mInd'),
+    eStart: $('eStart'), eReset: $('eReset'), eProg: $('eProg'), ePStat: $('ePStat'), ePPct: $('ePPct'), ePFill: $('ePFill'), ePByt: $('ePByt'), ePSpd: $('ePSpd'), eCanc: $('eCanc'),
+    eRes: $('eRes'), eOName: $('eOName'), eOSize: $('eOSize'), eOHex: $('eOHex'), eDl: $('eDl'),
+    dDrop: $('dDrop'), dFile: $('dFile'), dInfo: $('dInfo'), dName: $('dName'), dSize: $('dSize'), dStat: $('dStat'), dChange: $('dChange'),
+    dTok: $('dTok'), dVis: $('dVis'), dStart: $('dStart'), dReset: $('dReset'),
+    dProg: $('dProg'), dPStat: $('dPStat'), dPPct: $('dPPct'), dPFill: $('dPFill'), dPByt: $('dPByt'), dPSpd: $('dPSpd'), dCanc: $('dCanc'),
+    dRes: $('dRes'), dOName: $('dOName'), dOSize: $('dOSize'), dOMime: $('dOMime'), dDl: $('dDl'), toasts: $('toasts')
+  };
+
+  const fmtB = b => {
+    if (!b || b < 0) return '0 B';
+    const u = ['B','KB','MB','GB','TB'], i = Math.min(Math.floor(Math.log(b)/Math.log(1024)), 4);
+    return `${(b / 1024**i).toFixed(i ? 2 : 0)} ${u[i]}`;
+  };
+  const hex = a => Array.from(a, x => x.toString(16).padStart(2,'0')).join('');
+  const tick = () => new Promise(r => setTimeout(r, 0));
+
+  function toast(type, title, msg) {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<div><strong style="font-size:.84rem;display:block">${title}</strong><span style="font-size:.78rem;color:var(--sub)">${msg}</span></div><button type="button" style="background:0 0;border:0;color:var(--mut);cursor:pointer;font-size:1.1rem">&times;</button>`;
+    el.lastChild.onclick = () => el.remove();
+    D.toasts.appendChild(el);
+    setTimeout(() => el.remove(), 4200);
+  }
+
+  async function copyText(t) {
+    if (!t) return false;
+    try { if (navigator.clipboard && isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch {}
+    const a = Object.assign(document.createElement('textarea'), { value: t, readOnly: true });
+    a.style.cssText = 'position:fixed;top:-9999px';
+    document.body.appendChild(a); a.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {}
+    a.remove(); return ok;
+  }
+
+  function genToken(len = 32) {
+    const cs = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*()-_=+[]{}';
+    const lim = 256 - (256 % cs.length), out = [];
+    while (out.length < len) {
+      const b = crypto.getRandomValues(new Uint8Array(len * 2));
+      for (let i = 0; i < b.length && out.length < len; i++) if (b[i] < lim) out.push(cs[b[i] % cs.length]);
+    }
+    return out.join('');
+  }
+
+  function updateTokenUI() {
+    const t = D.eTok.value, t2 = D.eTok2.value;
+    let pool = (/[a-z]/.test(t)?26:0) + (/[A-Z]/.test(t)?26:0) + (/\d/.test(t)?10:0) + (/[^a-zA-Z\d]/.test(t)?32:0);
+    const bits = t ? Math.round(t.length * Math.log2(Math.max(pool, 1))) : 0;
+    const st = !t ? [0,'Belum ada token','var(--mut)']
+      : t.length < 8 || bits < 45 ? [1,`Lemah (${bits} bit)`,'#f43f5e']
+      : t.length < 12 || bits < 70 ? [2,`Sedang (${bits} bit)`,'#f59e0b']
+      : t.length < 18 || bits < 105 ? [3,`Kuat (${bits} bit)`,'#06b6d4']
+      : [4,`Sangat Kuat (${bits} bit)`,'#10b981'];
+    D.sBars.forEach((b, i) => b.style.background = i < st[0] ? st[2] : 'var(--elev)');
+    D.sLbl.textContent = st[1]; D.sLbl.style.color = st[2];
+    D.mInd.textContent = !t2 ? '' : t === t2 ? '✓ Token cocok' : '✗ Belum cocok';
+    D.mInd.style.color = t === t2 ? 'var(--em)' : 'var(--rs)';
+  }
+
+  async function deriveKey(tok, salt, it, use) {
+    const raw = enc.encode(tok);
+    const base = await crypto.subtle.importKey('raw', raw, 'PBKDF2', false, ['deriveKey']);
+    raw.fill(0);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, use);
+  }
+
+  function buildHdr(it, cSize, salt, iv) {
+    const h = new Uint8Array(HDR), v = new DataView(h.buffer);
+    h.set(MAGIC, 0); v.setUint8(8, VER); v.setUint32(10, it); v.setUint32(14, cSize);
+    h.set(salt, 18); h.set(iv, 34); return h;
+  }
+
+  function parseHdr(buf) {
+    if (buf.byteLength < HDR) throw new Error('File terlalu kecil.');
+    const b = new Uint8Array(buf), v = new DataView(buf);
+    if (!MAGIC.every((m, i) => b[i] === m)) throw new Error('Bukan file terenkripsi TFE1.');
+    if (v.getUint8(8) !== VER) throw new Error('Versi kontainer tidak didukung.');
+    const it = v.getUint32(10), cs = v.getUint32(14);
+    if (it < MIN_IT || it > MAX_IT || !cs || cs > 67108864) throw new Error('Parameter header tidak valid.');
+    return { raw: b, it, cs, salt: b.slice(18, 34), iv: b.slice(34, 46) };
+  }
+
+  const recIv = (base, idx) => {
+    const iv = new Uint8Array(base), v = new DataView(iv.buffer);
+    v.setBigUint64(4, v.getBigUint64(4) ^ BigInt(idx)); return iv;
+  };
+  const recAad = (hdr, type, idx, fin) => {
+    const a = new Uint8Array(HDR + 10), v = new DataView(a.buffer);
+    a.set(hdr, 0); v.setUint8(HDR, type); v.setBigUint64(HDR + 1, BigInt(idx)); v.setUint8(HDR + 9, fin); return a;
+  };
+  const packRec = (type, fin, cBuf) => {
+    const c = new Uint8Array(cBuf), r = new Uint8Array(6 + c.length), v = new DataView(r.buffer);
+    v.setUint32(0, c.length); v.setUint8(4, type); v.setUint8(5, fin); r.set(c, 6); return r;
+  };
+
+  function setBusy(b) {
+    S.busy = b;
+    [D.eStart, D.dStart, D.genTok].forEach(x => x.disabled = b || !S.ok);
+    [D.eChange, D.dChange, D.eReset, D.dReset, D.eFile, D.dFile].forEach(x => x.disabled = b);
+  }
+
+  function setProg(m, pct, st, byt, spd) {
+    const p = m === 'e';
+    (p ? D.ePStat : D.dPStat).textContent = st;
+    (p ? D.ePPct : D.dPPct).textContent = `${pct}%`;
+    (p ? D.ePFill : D.dPFill).style.width = `${pct}%`;
+    (p ? D.ePByt : D.dPByt).textContent = byt;
+    (p ? D.ePSpd : D.dPSpd).textContent = spd;
+  }
+
+  async function encryptFile() {
+    if (!S.ok || S.busy) return;
+    const f = S.ef, tok = D.eTok.value;
+    if (!f) return toast('warning', 'File Kosong', 'Pilih file terlebih dahulu.');
+    if (tok.length < 6) return toast('warning', 'Token Pendek', 'Gunakan minimal 6 karakter.');
+    if (tok !== D.eTok2.value) return toast('error', 'Token Tidak Cocok', 'Konfirmasi token harus sama persis.');
+
+    if (S.eUrl) { URL.revokeObjectURL(S.eUrl); S.eUrl = null; }
+    D.eRes.classList.remove('show');
+    S.stop = false; setBusy(true); D.eProg.classList.add('show');
+    setProg('e', 2, 'Menurunkan kunci PBKDF2-SHA256...', `0 B / ${fmtB(f.size)}`, 'PBKDF2 600k');
+    await tick();
+    const t0 = performance.now();
+
+    try {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const baseIv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(tok, salt, DEF_IT, ['encrypt']);
+      if (S.stop) throw new Error('Dibatalkan pengguna.');
+
+      const hdr = buildHdr(DEF_IT, CHUNK, salt, baseIv);
+      const parts = [hdr];
+      const meta = enc.encode(JSON.stringify({ name: f.name, type: f.type || 'application/octet-stream', size: f.size }));
+      const mCip = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: recIv(baseIv, 0), additionalData: recAad(hdr, 0, 0, 0) }, key, meta);
+      parts.push(packRec(0, 0, mCip));
+
+      const total = Math.max(1, Math.ceil(f.size / CHUNK));
+      let done = 0;
+      for (let i = 0; i < total; i++) {
+        if (S.stop) throw new Error('Dibatalkan pengguna.');
+        const buf = f.size ? await f.slice(i * CHUNK, Math.min((i + 1) * CHUNK, f.size)).arrayBuffer() : new ArrayBuffer(0);
+        const fin = i === total - 1 ? 1 : 0;
+        const cip = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: recIv(baseIv, i + 1), additionalData: recAad(hdr, 1, i + 1, fin) }, key, buf);
+        parts.push(packRec(1, fin, cip));
+        done += buf.byteLength;
+        const spd = `${fmtB(done / Math.max((performance.now() - t0) / 1000, .001))}/s`;
+        setProg('e', f.size ? Math.min(99, Math.round(10 + (done / f.size) * 89)) : 100, `Bagian ${i + 1}/${total}...`, `${fmtB(done)} / ${fmtB(f.size)}`, spd);
+        await tick();
+      }
+
+      const blob = new Blob(parts, { type: 'application/octet-stream' });
+      S.eUrl = URL.createObjectURL(blob);
+      const outName = `${f.name}.enc`;
+      setProg('e', 100, 'Enkripsi selesai!', `${fmtB(f.size)} / ${fmtB(f.size)}`, `${((performance.now() - t0) / 1000).toFixed(2)} dtk`);
+      D.eOName.textContent = outName; D.eOSize.textContent = fmtB(blob.size);
+      D.eOHex.textContent = `${hex(salt).slice(0,12)}... / ${hex(baseIv).slice(0,12)}...`;
+      D.eDl.href = S.eUrl; D.eDl.download = outName;
+      D.eRes.classList.add('show');
+      toast('success', 'Enkripsi Berhasil', `"${outName}" siap diunduh.`);
+    } catch (e) {
+      D.eProg.classList.remove('show');
+      toast('error', 'Enkripsi Gagal', e.message);
+    } finally { setBusy(false); }
+  }
+
+  async function decryptFile() {
+    if (!S.ok || S.busy) return;
+    const f = S.df, tok = D.dTok.value;
+    if (!f) return toast('warning', 'File Kosong', 'Pilih file .enc terlebih dahulu.');
+    if (!tok) return toast('warning', 'Token Kosong', 'Masukkan token rahasia Anda.');
+
+    if (S.dUrl) { URL.revokeObjectURL(S.dUrl); S.dUrl = null; }
+    D.dRes.classList.remove('show');
+    S.stop = false; setBusy(true); D.dProg.classList.add('show');
+    setProg('d', 2, 'Memeriksa header & menurunkan kunci...', `0 B / ${fmtB(f.size)}`, 'PBKDF2 600k');
+    await tick();
+    const t0 = performance.now(), out = [];
+
+    try {
+      if (f.size < HDR + 6 + TAG) throw new Error('File tidak lengkap.');
+      const h = parseHdr(await f.slice(0, HDR).arrayBuffer());
+      const key = await deriveKey(tok, h.salt, h.it, ['decrypt']);
+      if (S.stop) throw new Error('Dibatalkan pengguna.');
+
+      let off = HDR, idx = 0, meta = null, bytes = 0, ended = false;
+      while (off < f.size) {
+        if (S.stop) throw new Error('Dibatalkan pengguna.');
+        if (off + 6 > f.size) throw new Error('Blok terpotong.');
+        const fv = new DataView(await f.slice(off, off + 6).arrayBuffer());
+        const cLen = fv.getUint32(0), rType = fv.getUint8(4), fin = fv.getUint8(5);
+        if (cLen < TAG || cLen > h.cs + 65536 || off + 6 + cLen > f.size) throw new Error('Ukuran blok tidak valid.');
+
+        let plain;
+        try {
+          plain = await crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: recIv(h.iv, idx), additionalData: recAad(h.raw, rType, idx, fin) },
+            key, await f.slice(off + 6, off + 6 + cLen).arrayBuffer()
+          );
+        } catch { throw new Error('Token salah atau file telah dimodifikasi/rusak.'); }
+
+        if (idx === 0) {
+          if (rType !== 0 || fin !== 0) throw new Error('Metadata tidak valid.');
+          meta = JSON.parse(dec.decode(plain));
+        } else {
+          if (rType !== 1) throw new Error('Tipe blok salah.');
+          out.push(new Uint8Array(plain)); bytes += plain.byteLength;
+        }
+        off += 6 + cLen; idx++;
+        if (fin === 1) { if (off !== f.size) throw new Error('Data ekstra ilegal di akhir file.'); ended = true; break; }
+        const spd = `${fmtB(off / Math.max((performance.now() - t0) / 1000, .001))}/s`;
+        setProg('d', Math.min(99, Math.round(10 + (off / f.size) * 89)), `Memverifikasi blok #${idx}...`, `${fmtB(off)} / ${fmtB(f.size)}`, spd);
+        await tick();
+      }
+
+      if (!ended || !meta || bytes !== meta.size) throw new Error('Integritas atau ukuran file tidak sesuai.');
+      const cleanName = (meta.name || 'restored').replace(/[\\/:*?"<>|\x00-\x1F]/g, '_').trim() || 'restored';
+      const blob = new Blob(out, { type: meta.type || 'application/octet-stream' });
+      S.dUrl = URL.createObjectURL(blob);
+
+      setProg('d', 100, 'Dekripsi & autentikasi selesai!', `${fmtB(f.size)} / ${fmtB(f.size)}`, `${((performance.now() - t0) / 1000).toFixed(2)} dtk`);
+      D.dOName.textContent = cleanName; D.dOSize.textContent = fmtB(blob.size); D.dOMime.textContent = blob.type;
+      D.dDl.href = S.dUrl; D.dDl.download = cleanName;
+      D.dRes.classList.add('show');
+      toast('success', 'Dekripsi Berhasil', `"${cleanName}" dipulihkan 100% utuh.`);
+    } catch (e) {
+      out.length = 0; D.dProg.classList.remove('show');
+      toast('error', 'Dekripsi Ditolak', e.message);
+    } finally { setBusy(false); }
+  }
+
+  function bindDrop(zone, inp, cb) {
+    zone.ondragover = e => { e.preventDefault(); if (!S.busy) zone.classList.add('over'); };
+    zone.ondragleave = () => zone.classList.remove('over');
+    zone.ondrop = e => { e.preventDefault(); zone.classList.remove('over'); if (!S.busy && e.dataTransfer?.files[0]) cb(e.dataTransfer.files[0]); };
+    inp.onchange = () => { if (inp.files[0]) { cb(inp.files[0]); inp.value = ''; } };
+  }
+
+  // Init
+  S.ok = Boolean(window.crypto?.subtle && crypto.getRandomValues);
+  if (!S.ok) {
+    D.banner.classList.add('show'); D.cPill.classList.remove('ok');
+    D.cDot.style.background = 'var(--rs)'; D.cTxt.textContent = 'Web Crypto Nonaktif';
+    setBusy(false);
+  }
+
+  D.theme.onclick = () => {
+    S.theme = S.theme === 'dark' ? 'light' : 'dark';
+    S.theme === 'light' ? document.documentElement.setAttribute('data-theme', 'light') : document.documentElement.removeAttribute('data-theme');
+    D.theme.textContent = S.theme === 'dark' ? 'Mode Terang' : 'Mode Gelap';
+  };
+
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+    if (S.busy) return toast('warning', 'Sedang Memproses', 'Tunggu selesai atau batalkan.');
+    const t = b.dataset.tab;
+    document.querySelectorAll('.tab').forEach(x => { const a = x.dataset.tab === t; x.classList.toggle('active', a); x.setAttribute('aria-selected', a); });
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === t));
+  });
+
+  bindDrop(D.eDrop, D.eFile, f => {
+    S.ef = f; D.eRes.classList.remove('show'); D.eProg.classList.remove('show');
+    D.eName.textContent = f.name; D.eSize.textContent = fmtB(f.size); D.eType.textContent = f.type || 'binary';
+    D.eChunks.textContent = `${Math.max(1, Math.ceil(f.size / CHUNK))} bagian`;
+    D.eInfo.classList.add('show');
+  });
+
+  bindDrop(D.dDrop, D.dFile, async f => {
+    S.df = f; D.dRes.classList.remove('show'); D.dProg.classList.remove('show');
+    D.dName.textContent = f.name; D.dSize.textContent = fmtB(f.size); D.dInfo.classList.add('show');
+    try {
+      const h = parseHdr(await f.slice(0, HDR).arrayBuffer());
+      D.dStat.textContent = `TFE1 Valid • ${h.it.toLocaleString('id-ID')} iterasi`; D.dStat.style.color = 'var(--em-t)';
+    } catch (e) { D.dStat.textContent = e.message; D.dStat.style.color = 'var(--rs-t)'; }
+  });
+
+  D.eChange.onclick = () => !S.busy && D.eFile.click();
+  D.dChange.onclick = () => !S.busy && D.dFile.click();
+  D.genTok.onclick = () => {
+    if (!S.ok) return;
+    const t = genToken(32); D.eTok.value = D.eTok2.value = t; D.eTok.type = 'text'; updateTokenUI();
+    toast('info', 'Token Dibuat', 'Segera salin dan simpan token Anda.');
+  };
+  D.eTok.oninput = D.eTok2.oninput = updateTokenUI;
+  D.eVis.onclick = () => D.eTok.type = D.eTok.type === 'password' ? 'text' : 'password';
+  D.eVis2.onclick = () => D.eTok2.type = D.eTok2.type === 'password' ? 'text' : 'password';
+  D.dVis.onclick = () => D.dTok.type = D.dTok.type === 'password' ? 'text' : 'password';
+  D.eCopy.onclick = async () => toast((await copyText(D.eTok.value)) ? 'success' : 'warning', 'Clipboard', D.eTok.value ? 'Token disalin.' : 'Token kosong.');
+
+  D.eStart.onclick = encryptFile; D.dStart.onclick = decryptFile;
+  D.eCanc.onclick = D.dCanc.onclick = () => S.stop = true;
+
+  D.eReset.onclick = () => {
+    if (S.busy) return;
+    S.ef = null; if (S.eUrl) URL.revokeObjectURL(S.eUrl); S.eUrl = null;
+    D.eInfo.classList.remove('show'); D.eProg.classList.remove('show'); D.eRes.classList.remove('show');
+    D.eTok.value = D.eTok2.value = ''; updateTokenUI();
+  };
+  D.dReset.onclick = () => {
+    if (S.busy) return;
+    S.df = null; if (S.dUrl) URL.revokeObjectURL(S.dUrl); S.dUrl = null;
+    D.dInfo.classList.remove('show'); D.dProg.classList.remove('show'); D.dRes.classList.remove('show');
+    D.dTok.value = '';
+  };
+  window.onbeforeunload = () => { if (S.eUrl) URL.revokeObjectURL(S.eUrl); if (S.dUrl) URL.revokeObjectURL(S.dUrl); };
+})();
+</script>
+</body>
+</html>
