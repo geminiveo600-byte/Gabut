@@ -20,7 +20,8 @@ button:active{transform:scale(.98)}
 .pri:hover{background:var(--ah);border-color:var(--ah)}
 .dng:hover{color:var(--dg);border-color:var(--dg)}
 svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.bg-dot{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--bd);background:var(--bg);flex-shrink:0}
+.bg-ico{position:relative;display:inline-flex;align-items:center}
+.bg-dot{position:absolute;right:-2px;bottom:-2px;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--tx);background:var(--bg)}
 main{flex:1;width:100%;max-width:800px;margin:0 auto;padding:2rem 1.5rem 5rem;display:flex;flex-direction:column}
 textarea{width:100%;background:0;border:0;outline:0;color:var(--tx);font-family:inherit;resize:none;overflow:hidden;display:block}
 textarea::placeholder{color:var(--ph);opacity:.75}
@@ -73,7 +74,7 @@ main{padding:1.5rem 1rem 4rem}
 <header>
 <div class="status" title="100% Offline - Tersimpan di Perangkat"><span class="dot"></span><span class="st-txt" id="stat">Tersimpan lokal</span></div>
 <div class="bar">
-<button type="button" id="b-bg" aria-label="Pilih Background" title="Pilih Warna Latar Belakang"><span class="bg-dot"></span><span class="m-hide">Latar</span></button>
+<button type="button" id="b-bg" aria-label="Pilih Background" title="Pilih Warna Latar Belakang"><span class="bg-ico"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg><span class="bg-dot"></span></span><span class="m-hide">Latar</span></button>
 <button type="button" id="b-thm" aria-label="Ganti Tema" title="Ganti Tema Gelap/Terang">
 <svg id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
 <svg id="i-sun" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
